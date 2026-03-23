@@ -20,7 +20,7 @@ class PetDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cubit = PetDialogCubit(PetDialogIdle());
+    final cubit = PetDialogCubit(PetDialogIdle(), petName: info.name);
 
     return Container(
       decoration: BoxDecoration(
@@ -142,18 +142,31 @@ class PetDialog extends StatelessWidget {
             SizedBox(height: 20),
             AppDivider(),
             SizedBox(height: 8),
-            Row(
-              children: [
-                StatusRow(
-                  selected: info.onWalk ? false : true,
-                  label: 'Em casa',
-                ),
-                SizedBox(width: 10),
-                StatusRow(
-                  selected: info.onWalk ? true : false,
-                  label: 'Passeando',
-                )
-              ],
+            BlocBuilder<PetDialogCubit, PetDialogState>(
+              bloc: cubit,
+              builder: (context, state) {
+                bool isWalking = info.onWalk;
+                if (state is PetDialogStartedWalk) {
+                  isWalking = true;
+                } else if (state is PetDialogIdle ||
+                    state is PetDialogShowRegisterWalk) {
+                  isWalking = false;
+                }
+
+                return Row(
+                  children: [
+                    StatusRow(
+                      selected: !isWalking,
+                      label: 'Em casa',
+                    ),
+                    SizedBox(width: 10),
+                    StatusRow(
+                      selected: isWalking,
+                      label: 'Passeando',
+                    )
+                  ],
+                );
+              },
             )
           ],
         ),
