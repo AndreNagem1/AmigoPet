@@ -21,7 +21,9 @@ class PetDialogShowRegisterWalk extends PetDialogState {
 }
 
 class PetDialogCubit extends Cubit<PetDialogState> {
-  PetDialogCubit(super.initialState) {
+  final String petName;
+
+  PetDialogCubit(super.initialState, {required this.petName}) {
     loadWalkInfo();
   }
 
@@ -37,7 +39,7 @@ class PetDialogCubit extends Cubit<PetDialogState> {
         'date': DateTime.now().toString()
       };
 
-      await collectionRef.doc('passeio').set(data);
+      await collectionRef.doc(petName).set(data);
 
       emit(PetDialogStartedWalk());
     } catch (e) {
@@ -57,7 +59,7 @@ class PetDialogCubit extends Cubit<PetDialogState> {
         'date': DateTime.now().toString(),
       };
 
-      await collectionRef.doc('passeio').set(data);
+      await collectionRef.doc(petName).set(data);
 
       if (walkingInfo != null) {
         emit(PetDialogShowRegisterWalk(walkingInfo));
@@ -75,18 +77,23 @@ class PetDialogCubit extends Cubit<PetDialogState> {
     try {
       WalkingInfo? walkingInfo;
 
-      var event = await db.collection('passeio').get();
+      var docSnapshot = await db.collection('passeio').doc(petName).get();
 
-      if (event.docs.isEmpty) {
+      if (!docSnapshot.exists) {
         emit(PetDialogIdle());
-        print("No data found");
+        print("No data found for pet: $petName");
         return null;
       }
 
-      var doc = event.docs.first;
+      var data = docSnapshot.data();
+      if (data == null) {
+        emit(PetDialogIdle());
+        return null;
+      }
+
       walkingInfo = WalkingInfo(
-        isWalking: doc['isWalking'],
-        date: DateTime.parse(doc['date']),
+        isWalking: data['isWalking'],
+        date: DateTime.parse(data['date']),
       );
 
       if (walkingInfo.isWalking) {
@@ -97,7 +104,7 @@ class PetDialogCubit extends Cubit<PetDialogState> {
       return walkingInfo;
     } catch (error) {
       emit(PetDialogError());
-      print('Failed to load walking: $error');
+      print('Failed to load walking for $petName: $error');
     }
     return null;
   }
